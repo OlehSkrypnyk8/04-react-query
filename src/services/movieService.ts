@@ -8,14 +8,19 @@ axios.defaults.headers.common["Authorization"] = `Bearer ${API_TOKEN}`;
 
 interface MoviesResponse {
   results: Movie[];
+  page: number;
+  total_pages: number;
 }
 
-async function fetchMovies(query: string): Promise<Movie[]> {
+async function fetchMovies(
+  query: string,
+  page: number = 1
+): Promise<MoviesResponse> {
   const params = {
     query,
+    page,
   };
   const response = await axios.get<MoviesResponse>("/search/movie", { params });
-  return response.data.results;
+  return response.data;
 }
-
 export default fetchMovies;
