@@ -6,7 +6,7 @@ import MovieModal from "../MovieModal/MovieModal";
 import MovieGrid from "../MovieGrid/MovieGrid";
 import Loader from "../Loader/Loader";
 import ErrorMessage from "../ErrorMessage/ErrorMessage";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import ReactPaginate from "react-paginate";
@@ -15,9 +15,10 @@ function App() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-  const { data, isLoading, isError } = useQuery({
+  const { data, isError, isSuccess, isFetching } = useQuery({
     queryKey: ["movies", query, page],
     queryFn: () => fetchMovies(query, page),
+    enabled: query.trim().length > 0,
     placeholderData: keepPreviousData,
   });
   const movies = data?.results ?? [];
@@ -30,6 +31,11 @@ function App() {
     setQuery(newQuery);
     setPage(1);
   };
+  useEffect(() => {
+    if (isSuccess && movies.length === 0 && page === 1) {
+      toast.error("No movies found. Please try a different query.");
+    }
+  }, [isSuccess, movies.length, page]);
   const handleSelectMovie = (movie: Movie) => {
     setSelectedMovie(movie);
   };
@@ -40,9 +46,9 @@ function App() {
     <div className={styles.app}>
       <SearchBar onSubmit={handleSearch} />
       <Toaster position="top-center" />
-      {isLoading && <Loader />}
+      {isFetching && <Loader />}
       {isError && <ErrorMessage />}
-      {totalPages > 1 && (
+      {!isFetching && totalPages > 1 && (
         <ReactPaginate
           pageCount={totalPages}
           pageRangeDisplayed={5}
